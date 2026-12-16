@@ -68,14 +68,19 @@ the history up to that accepted reading. Unknown devices and cursors return 404.
   boot. A gap can close later. Silence after the last sample creates no new range.
 - A transaction lock serializes writes for each device before assigning IDs.
   Otherwise an earlier ID could commit after a later cursor had already been read.
-  IDs can skip. The [status query](src/main/resources/schema.sql) computes ranges
+  The lock uses a hash. Collisions can make unrelated devices wait for each other.
+  IDs can skip and are local to this database history. Discard saved cursors after
+  replacing the database or reassigning IDs. The [status query](src/main/resources/schema.sql) computes ranges
   from adjacent readings without generating a row for each missing sample.
 
 ## Operating limits
 
 Use synthetic data and trusted local clients. HTTP binds to loopback. The app
-subscribes only when `MQTT_PORT` is set. Tests require a broker and default to
-port 1883. The subscriber reconnects with a clean session. The controller must
+requires a reachable broker at startup when `MQTT_PORT` is set. If the initial
+connection fails, startup fails so the service cannot silently miss live traffic.
+For HTTP alone, unset `MQTT_PORT` before starting the jar. Tests require a broker
+and default to port 1883. After the first connection, the subscriber reconnects
+with a clean session. The controller must
 buffer and resend missed readings. A broker acknowledgement alone cannot prove
 storage. Replay covers accepted events only.
 
