@@ -1,0 +1,5 @@
+/target/
+/.idea/
+/.kotlin/
+*.iml
+.DS_Store
